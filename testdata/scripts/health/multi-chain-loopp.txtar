@@ -106,6 +106,7 @@ SolidityURL = 'https://solidity.evm'
 ok Aptos.42.RelayerService
 ok Aptos.42.RelayerService.PluginRelayerClient
 ok Aptos.42.RelayerService.PluginRelayerClient.PluginAptos
+ok Aptos.42.RelayerService.PluginRelayerClient.PluginAptos.PluginRelayerConfigEmitter
 ok BridgeStatusReporter
 ok Cosmos.Foo.RelayerService
 ok Cosmos.Foo.RelayerService.PluginRelayerClient
@@ -122,8 +123,7 @@ ok EVM.1.RelayerService.PluginRelayerClient.PluginEVM.HeadTracker
 !  EVM.1.RelayerService.PluginRelayerClient.PluginEVM.HeadTracker.HeadListener
 	Listener connected = false, receiving heads = false
 ok EVM.1.RelayerService.PluginRelayerClient.PluginEVM.LogBroadcaster
-!  EVM.1.RelayerService.PluginRelayerClient.PluginEVM.Mailbox.Monitor
-	service is "Unstarted", not started
+ok EVM.1.RelayerService.PluginRelayerClient.PluginEVM.Mailbox.Monitor
 ok EVM.1.RelayerService.PluginRelayerClient.PluginEVM.PluginRelayerConfigEmitter
 ok EVM.1.RelayerService.PluginRelayerClient.PluginEVM.Relayer
 ok EVM.1.RelayerService.PluginRelayerClient.PluginEVM.Txm
@@ -149,6 +149,7 @@ ok Solana.Bar.RelayerService.PluginRelayerClient.PluginSolana
 ok Solana.Bar.RelayerService.PluginRelayerClient.PluginSolana.Chain
 ok Solana.Bar.RelayerService.PluginRelayerClient.PluginSolana.Chain.BalanceMonitor
 ok Solana.Bar.RelayerService.PluginRelayerClient.PluginSolana.Chain.Txm
+ok Solana.Bar.RelayerService.PluginRelayerClient.PluginSolana.PluginRelayerConfigEmitter
 ok Solana.Bar.RelayerService.PluginRelayerClient.PluginSolana.Relayer
 ok StarkNet.Baz.RelayerService
 ok StarkNet.Baz.RelayerService.PluginRelayerClient
@@ -159,6 +160,7 @@ ok StarkNet.Baz.RelayerService.PluginRelayerClient.PluginStarknet.Relayer
 ok Sui.67.RelayerService
 ok Sui.67.RelayerService.PluginRelayerClient
 ok Sui.67.RelayerService.PluginRelayerClient.PluginSui
+ok Sui.67.RelayerService.PluginRelayerClient.PluginSui.PluginRelayerConfigEmitter
 ok Sui.67.RelayerService.PluginRelayerClient.PluginSui.SuiRelayer.SuiTxm
 ok Sui.67.RelayerService.PluginRelayerClient.SuiRelayer
 ok TON.-217.RelayerService
@@ -166,6 +168,7 @@ ok TON.-217.RelayerService.PluginRelayerClient
 ok TON.-217.RelayerService.PluginRelayerClient.PluginTON
 ok TON.-217.RelayerService.PluginRelayerClient.PluginTON.BalanceMonitor
 ok TON.-217.RelayerService.PluginRelayerClient.PluginTON.Chain
+ok TON.-217.RelayerService.PluginRelayerClient.PluginTON.PluginRelayerConfigEmitter
 ok TON.-217.RelayerService.PluginRelayerClient.PluginTON.Relayer
 ok TON.-217.RelayerService.PluginRelayerClient.PluginTON.TONLogPoller
 ok TON.-217.RelayerService.PluginRelayerClient.PluginTON.Txm
@@ -173,6 +176,7 @@ ok TelemetryManager
 ok Tron.1001.RelayerService
 ok Tron.1001.RelayerService.PluginRelayerClient
 ok Tron.1001.RelayerService.PluginRelayerClient.PluginTron
+ok Tron.1001.RelayerService.PluginRelayerClient.PluginTron.PluginRelayerConfigEmitter
 ok Tron.1001.RelayerService.PluginRelayerClient.PluginTron.TronRelayer
 ok Tron.1001.RelayerService.PluginRelayerClient.PluginTron.TronTxm
 ok WorkflowEngineLimiters
@@ -182,8 +186,6 @@ ok WorkflowStore
 -- out-unhealthy.txt --
 !  EVM.1.RelayerService.PluginRelayerClient.PluginEVM.HeadTracker.HeadListener
 	Listener connected = false, receiving heads = false
-!  EVM.1.RelayerService.PluginRelayerClient.PluginEVM.Mailbox.Monitor
-	service is "Unstarted", not started
 
 -- out.json --
 {
@@ -217,6 +219,15 @@ ok WorkflowStore
     },
     {
       "type": "checks",
+      "id": "Aptos.42.RelayerService.PluginRelayerClient.PluginAptos.PluginRelayerConfigEmitter",
+      "attributes": {
+        "name": "Aptos.42.RelayerService.PluginRelayerClient.PluginAptos.PluginRelayerConfigEmitter",
+        "status": "passing",
+        "output": ""
+      }
+    },
+    {
+      "type": "checks",
       "id": "BridgeStatusReporter",
       "attributes": {
         "name": "BridgeStatusReporter",
@@ -229,53 +240,8 @@ ok WorkflowStore
       "id": "Cosmos.Foo.RelayerService",
       "attributes": {
         "name": "Cosmos.Foo.RelayerService",
-        "status": "passing",
-        "output": ""
-      }
-    },
-    {
-      "type": "checks",
-      "id": "Cosmos.Foo.RelayerService.PluginRelayerClient",
-      "attributes": {
-        "name": "Cosmos.Foo.RelayerService.PluginRelayerClient",
-        "status": "passing",
-        "output": ""
-      }
-    },
-    {
-      "type": "checks",
-      "id": "Cosmos.Foo.RelayerService.PluginRelayerClient.PluginCosmos",
-      "attributes": {
-        "name": "Cosmos.Foo.RelayerService.PluginRelayerClient.PluginCosmos",
-        "status": "passing",
-        "output": ""
-      }
-    },
-    {
-      "type": "checks",
-      "id": "Cosmos.Foo.RelayerService.PluginRelayerClient.PluginCosmos.Chain",
-      "attributes": {
-        "name": "Cosmos.Foo.RelayerService.PluginRelayerClient.PluginCosmos.Chain",
-        "status": "passing",
-        "output": ""
-      }
-    },
-    {
-      "type": "checks",
-      "id": "Cosmos.Foo.RelayerService.PluginRelayerClient.PluginCosmos.Relayer",
-      "attributes": {
-        "name": "Cosmos.Foo.RelayerService.PluginRelayerClient.PluginCosmos.Relayer",
-        "status": "passing",
-        "output": ""
-      }
-    },
-    {
-      "type": "checks",
-      "id": "Cosmos.Foo.RelayerService.PluginRelayerClient.PluginCosmos.Txm",
-      "attributes": {
-        "name": "Cosmos.Foo.RelayerService.PluginRelayerClient.PluginCosmos.Txm",
-        "status": "passing",
-        "output": ""
+        "status": "failing",
+        "output": "plugin unavailable"
       }
     },
     {
@@ -355,8 +321,8 @@ ok WorkflowStore
       "id": "EVM.1.RelayerService.PluginRelayerClient.PluginEVM.Mailbox.Monitor",
       "attributes": {
         "name": "EVM.1.RelayerService.PluginRelayerClient.PluginEVM.Mailbox.Monitor",
-        "status": "failing",
-        "output": "service is \"Unstarted\", not started"
+        "status": "passing",
+        "output": ""
       }
     },
     {
@@ -586,6 +552,15 @@ ok WorkflowStore
     },
     {
       "type": "checks",
+      "id": "Solana.Bar.RelayerService.PluginRelayerClient.PluginSolana.PluginRelayerConfigEmitter",
+      "attributes": {
+        "name": "Solana.Bar.RelayerService.PluginRelayerClient.PluginSolana.PluginRelayerConfigEmitter",
+        "status": "passing",
+        "output": ""
+      }
+    },
+    {
+      "type": "checks",
       "id": "Solana.Bar.RelayerService.PluginRelayerClient.PluginSolana.Relayer",
       "attributes": {
         "name": "Solana.Bar.RelayerService.PluginRelayerClient.PluginSolana.Relayer",
@@ -676,6 +651,15 @@ ok WorkflowStore
     },
     {
       "type": "checks",
+      "id": "Sui.67.RelayerService.PluginRelayerClient.PluginSui.PluginRelayerConfigEmitter",
+      "attributes": {
+        "name": "Sui.67.RelayerService.PluginRelayerClient.PluginSui.PluginRelayerConfigEmitter",
+        "status": "passing",
+        "output": ""
+      }
+    },
+    {
+      "type": "checks",
       "id": "Sui.67.RelayerService.PluginRelayerClient.PluginSui.SuiRelayer.SuiTxm",
       "attributes": {
         "name": "Sui.67.RelayerService.PluginRelayerClient.PluginSui.SuiRelayer.SuiTxm",
@@ -733,6 +717,15 @@ ok WorkflowStore
       "id": "TON.-217.RelayerService.PluginRelayerClient.PluginTON.Chain",
       "attributes": {
         "name": "TON.-217.RelayerService.PluginRelayerClient.PluginTON.Chain",
+        "status": "passing",
+        "output": ""
+      }
+    },
+    {
+      "type": "checks",
+      "id": "TON.-217.RelayerService.PluginRelayerClient.PluginTON.PluginRelayerConfigEmitter",
+      "attributes": {
+        "name": "TON.-217.RelayerService.PluginRelayerClient.PluginTON.PluginRelayerConfigEmitter",
         "status": "passing",
         "output": ""
       }
@@ -802,6 +795,15 @@ ok WorkflowStore
     },
     {
       "type": "checks",
+      "id": "Tron.1001.RelayerService.PluginRelayerClient.PluginTron.PluginRelayerConfigEmitter",
+      "attributes": {
+        "name": "Tron.1001.RelayerService.PluginRelayerClient.PluginTron.PluginRelayerConfigEmitter",
+        "status": "passing",
+        "output": ""
+      }
+    },
+    {
+      "type": "checks",
       "id": "Tron.1001.RelayerService.PluginRelayerClient.PluginTron.TronRelayer",
       "attributes": {
         "name": "Tron.1001.RelayerService.PluginRelayerClient.PluginTron.TronRelayer",
@@ -857,15 +859,6 @@ ok WorkflowStore
         "name": "EVM.1.RelayerService.PluginRelayerClient.PluginEVM.HeadTracker.HeadListener",
         "status": "failing",
         "output": "Listener connected = false, receiving heads = false"
-      }
-    },
-    {
-      "type": "checks",
-      "id": "EVM.1.RelayerService.PluginRelayerClient.PluginEVM.Mailbox.Monitor",
-      "attributes": {
-        "name": "EVM.1.RelayerService.PluginRelayerClient.PluginEVM.Mailbox.Monitor",
-        "status": "failing",
-        "output": "service is \"Unstarted\", not started"
       }
     }
   ]

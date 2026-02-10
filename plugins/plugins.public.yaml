@@ -1,5 +1,5 @@
 # This file defines public plugins to be installed via `loopinstall`.
-
+#
 # Common plugin configuration
 defaults:
   # The `-s` flag is added to strip debug information from the binary to reduce
@@ -10,19 +10,17 @@ defaults:
 plugins:
   aptos:
     - moduleURI: "github.com/smartcontractkit/chainlink-aptos"
-      gitRef: "v0.0.0-20251212131933-e5e85d6fa4d3"
+      gitRef: "v0.0.0-20260217180710-bede4f4bb233"
       installPath: "./cmd/chainlink-aptos"
 
   sui:
     - moduleURI: "github.com/smartcontractkit/chainlink-sui"
-      gitRef: "v0.0.0-20260124000807-bff5e296dfb7"
+      gitRef: "v0.0.0-20260217210647-11c42009ec1f"
       installPath: "./relayer/cmd/chainlink-sui"
 
   cosmos:
     - moduleURI: "github.com/smartcontractkit/chainlink-cosmos"
-      # Git reference - can be a tag, branch, or commit hash
-      # If not specified, uses the latest version.
-      gitRef: "f740e9ae54e79762991bdaf8ad6b50363261c056" # 2025-02-07
+      gitRef: "88ebe0f3dc4cd7aa953dc0606ffa2d13da026ab9" # 2026-02-17
       installPath: "./pkg/cosmos/cmd/chainlink-cosmos"
       # These will be copied into /usr/lib in the container.
       libs:
@@ -35,7 +33,7 @@ plugins:
 
   solana:
     - moduleURI: "github.com/smartcontractkit/chainlink-solana"
-      gitRef: "v1.1.2-0.20260211115641-f96bb4343198"
+      gitRef: "v1.1.2-0.20260217175957-8f1af02c5075"
       installPath: "./pkg/solana/cmd/chainlink-solana"
 
   starknet:
@@ -50,10 +48,10 @@ plugins:
 
   ton:
     - moduleURI: "github.com/smartcontractkit/chainlink-ton"
-      gitRef: "v0.0.0-20260211155338-cd4708d2b938"
+      gitRef: "3bf909be91dd1b0ba22ddacfbd27afe0693dee58"
       installPath: "./cmd/chainlink-ton"
 
   tron:
     - moduleURI: "github.com/smartcontractkit/chainlink-tron/relayer"
-      gitRef: "v0.0.11-0.20251014143056-a0c6328c91e9"
+      gitRef: "v0.0.11-0.20260217163142-ce0d34c5849f"
       installPath: "./cmd/chainlink-tron"

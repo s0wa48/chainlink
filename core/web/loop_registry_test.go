@@ -17,6 +17,8 @@ import (
 	"github.com/smartcontractkit/freeport"
 
 	"github.com/smartcontractkit/chainlink-common/pkg/loop"
+	"github.com/smartcontractkit/chainlink-common/pkg/services"
+	"github.com/smartcontractkit/chainlink-common/pkg/services/servicetest"
 	"github.com/smartcontractkit/chainlink/v2/core/internal/cltest"
 	"github.com/smartcontractkit/chainlink/v2/core/internal/testutils"
 	"github.com/smartcontractkit/chainlink/v2/core/internal/testutils/configtest"
@@ -26,7 +28,7 @@ import (
 
 type mockLoopImpl struct {
 	t *testing.T
-	*loop.PromServer
+	services.Service
 }
 
 // test prom var to avoid collision with real chainlink metrics
@@ -45,17 +47,9 @@ func configurePromRegistry() {
 
 func newMockLoopImpl(t *testing.T, port int) *mockLoopImpl {
 	return &mockLoopImpl{
-		t:          t,
-		PromServer: loop.PromServerOpts{Handler: testHandler}.New(port, logger.TestLogger(t).Named("mock-loop")),
+		t:       t,
+		Service: loop.WebServerOpts{Handler: testHandler}.New(logger.TestLogger(t).Named("mock-loop"), port),
 	}
-}
-
-func (m *mockLoopImpl) start() {
-	require.NoError(m.t, m.Start())
-}
-
-func (m *mockLoopImpl) close() {
-	require.NoError(m.t, m.Close())
 }
 
 func (m *mockLoopImpl) run() {
@@ -95,8 +89,7 @@ func TestLoopRegistry(t *testing.T) {
 	// our mock loop impl and isolated from the default prom register
 	configurePromRegistry()
 	mockLoop := newMockLoopImpl(t, loop.EnvCfg.PrometheusPort)
-	mockLoop.start()
-	defer mockLoop.close()
+	servicetest.Run(t, mockLoop)
 	mockLoop.run()
 
 	client := app.NewHTTPClient(nil)

@@ -2,10 +2,12 @@ package cmd
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -17,6 +19,7 @@ import (
 	"github.com/urfave/cli"
 
 	cutils "github.com/smartcontractkit/chainlink-common/pkg/utils"
+	"github.com/smartcontractkit/chainlink/v2/core/web"
 
 	"github.com/smartcontractkit/chainlink/v2/core/sessions"
 	"github.com/smartcontractkit/chainlink/v2/core/utils"
@@ -64,6 +67,10 @@ func initAdminSubCmds(s *Shell) []cli.Command {
 					Name:  "output_dir, o",
 					Usage: "output directory of the captured profile",
 					Value: "/tmp/",
+				},
+				cli.StringSliceFlag{
+					Name:  "vitals, v",
+					Usage: "vitals to collect, can be specified multiple times. Options: 'allocs', 'block', 'cmdline', 'goroutine', 'heap', 'mutex', 'profile', 'threadcreate', 'trace'",
 				},
 			},
 		},
@@ -324,30 +331,114 @@ func (s *Shell) Profile(c *cli.Context) error {
 
 	genDir := filepath.Join(baseDir, "debuginfo-"+time.Now().Format(time.RFC3339))
 
-	if err := os.Mkdir(genDir, 0o755); err != nil {
+	vitals := c.StringSlice("vitals")
+	if len(vitals) == 0 {
+		vitals = []string{
+			"allocs",       // A sampling of all past memory allocations
+			"block",        // Stack traces that led to blocking on synchronization primitives
+			"cmdline",      // The command line invocation of the current program
+			"goroutine",    // Stack traces of all current goroutines
+			"heap",         // A sampling of memory allocations of live objects.
+			"mutex",        // Stack traces of holders of contended mutexes
+			"profile",      // CPU profile.
+			"threadcreate", // Stack traces that led to the creation of new OS threads
+			"trace",        // A trace of execution of the current program.
+		}
+	}
+
+	plugins, err := s.discoverPlugins(ctx)
+	if err != nil {
 		return s.errorOut(err)
 	}
-	var wgPprof sync.WaitGroup
-	vitals := []string{
-		"allocs",       // A sampling of all past memory allocations
-		"block",        // Stack traces that led to blocking on synchronization primitives
-		"cmdline",      // The command line invocation of the current program
-		"goroutine",    // Stack traces of all current goroutines
-		"heap",         // A sampling of memory allocations of live objects.
-		"mutex",        // Stack traces of holders of contended mutexes
-		"profile",      // CPU profile.
-		"threadcreate", // Stack traces that led to the creation of new OS threads
-		"trace",        // A trace of execution of the current program.
+	var names []string
+	for _, group := range plugins {
+		if name := group.Labels[web.LabelMetaPluginName]; name != "" {
+			names = append(names, name)
+		}
 	}
-	wgPprof.Add(len(vitals))
-	s.Logger.Infof("Collecting profiles: %v", vitals)
+
+	if len(names) == 0 {
+		s.Logger.Infof("Collecting profiles: %v", vitals)
+	} else {
+		s.Logger.Infof("Collecting profiles from host and %d plugins: %v", len(names), vitals)
+	}
 	s.Logger.Infof("writing debug info to %s", genDir)
 
+	var wg sync.WaitGroup
+	errs := make([]error, len(names)+1)
+	wg.Add(len(names) + 1)
+	go func() {
+		defer wg.Done()
+		errs[0] = s.profile(ctx, genDir, "", vitals, seconds)
+	}()
+	for i, name := range names {
+		go func() {
+			defer wg.Done()
+			errs[i] = s.profile(ctx, genDir, name, vitals, seconds)
+		}()
+	}
+	wg.Wait()
+
+	err = errors.Join(errs...)
+	if err != nil {
+		return s.errorOut(err)
+	}
+	return nil
+}
+func (s *Shell) discoverPlugins(ctx context.Context) (
+	got []struct {
+		Targets []string          `yaml:"targets"`
+		Labels  map[string]string `yaml:"labels"`
+	},
+	err error,
+) {
+	resp, err := s.HTTP.Get(ctx, "/discovery")
+	if err != nil {
+		return
+	}
+	defer func() {
+		if resp.Body != nil {
+			resp.Body.Close()
+		}
+	}()
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return
+	}
+
+	if err = json.Unmarshal(data, &got); err != nil {
+		s.Logger.Errorf("failed to unmarshal discovery response: %s", string(data))
+		return
+	}
+	return
+}
+
+func (s *Shell) profile(ctx context.Context, genDir string, name string, vitals []string, seconds uint) error {
+	lggr := s.Logger
+	path := "/v2"
+	if name != "" {
+		genDir = filepath.Join(genDir, "plugins", name)
+		path += "/plugins/" + name
+		lggr = lggr.With("plugin", name)
+	}
+	if err := os.MkdirAll(genDir, 0o755); err != nil {
+		return fmt.Errorf("failed to create directory: %w", err)
+	}
+
+	timeout := seconds + max(10, seconds>>2) // +25%
+	if timeout > math.MaxInt64 {
+		return fmt.Errorf("profile timeout %d seconds overflows int64", seconds, math.MaxInt64)
+	}
+
 	errs := make(chan error, len(vitals))
+	var wgPprof sync.WaitGroup
+	wgPprof.Add(len(vitals))
 	for _, vt := range vitals {
-		go func(vt string) {
+		go func(ctx context.Context, vt string) {
 			defer wgPprof.Done()
-			uri := fmt.Sprintf("/v2/debug/pprof/%s?seconds=%d", vt, seconds)
+			ctx, cancel := context.WithTimeout(ctx, time.Duration(timeout)*time.Second)
+			defer cancel()
+			uri := fmt.Sprintf(path+"/debug/pprof/%s?seconds=%d", vt, seconds)
 			resp, err := s.HTTP.Get(ctx, uri)
 			if err != nil {
 				errs <- fmt.Errorf("error collecting %s: %w", vt, err)
@@ -403,12 +494,12 @@ func (s *Shell) Profile(c *cli.Context) error {
 				errs <- fmt.Errorf("error closing file for %s: %w", vt, err)
 				return
 			}
-		}(vt)
+		}(ctx, vt)
 	}
 	wgPprof.Wait()
 	close(errs)
-	// Atmost one err is emitted per vital.
-	s.Logger.Infof("collected %d/%d profiles", len(vitals)-len(errs), len(vitals))
+	// At most one err is emitted per vital.
+	lggr.Infof("collected %d/%d profiles", len(vitals)-len(errs), len(vitals))
 	if len(errs) > 0 {
 		var merr error
 		for err := range errs {

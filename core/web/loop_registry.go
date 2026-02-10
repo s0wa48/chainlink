@@ -6,6 +6,7 @@ import (
 	"html"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"time"
 
@@ -40,8 +41,12 @@ func NewLoopRegistryServer(app chainlink.Application) *LoopRegistryServer {
 		discoveryHostName: discoveryHostName,
 		loopHostName:      loopHostName,
 		client:            &http.Client{Timeout: 1 * time.Second}, // some value much less than the prometheus poll interval will do there
+		// TODO need longer timeouts for pprof, or none? just control context via seconds param?
 	}
 }
+
+// TODO move
+const LabelMetaPluginName = "__meta_plugin_name"
 
 // discoveryHandler implements service discovery of prom endpoints for LOOPs in the registry
 func (l *LoopRegistryServer) discoveryHandler(w http.ResponseWriter, req *http.Request) {
@@ -49,11 +54,13 @@ func (l *LoopRegistryServer) discoveryHandler(w http.ResponseWriter, req *http.R
 	var groups []*targetgroup.Group
 
 	// add node metrics to service discovery
-	groups = append(groups, metricTarget(l.discoveryHostName, l.exposedPromPort, "/metrics"))
+	groups = append(groups, pluginGroup(l.discoveryHostName, l.exposedPromPort, "/metrics"))
 
 	// add all the plugins
 	for _, registeredPlugin := range l.registry.List() {
-		groups = append(groups, metricTarget(l.discoveryHostName, l.exposedPromPort, pluginMetricPath(registeredPlugin.Name)))
+		group := pluginGroup(l.discoveryHostName, l.exposedPromPort, pluginMetricPath(registeredPlugin.Name))
+		group.Labels[LabelMetaPluginName] = model.LabelValue(registeredPlugin.Name)
+		groups = append(groups, group)
 	}
 
 	b, err := l.jsonMarshalFn(groups)
@@ -72,7 +79,7 @@ func (l *LoopRegistryServer) discoveryHandler(w http.ResponseWriter, req *http.R
 	}
 }
 
-func metricTarget(hostName string, port int, path string) *targetgroup.Group {
+func pluginGroup(hostName string, port int, path string) *targetgroup.Group {
 	return &targetgroup.Group{
 		Targets: []model.LabelSet{
 			// target address will be called by external prometheus
@@ -106,6 +113,48 @@ func (l *LoopRegistryServer) pluginMetricHandler(gc *gin.Context) {
 	b, err := io.ReadAll(res.Body)
 	if err != nil {
 		msg := fmt.Sprintf("error reading plugin %q metrics", html.EscapeString(pluginName))
+		l.logger.Errorw(msg, "err", err)
+		gc.Data(http.StatusInternalServerError, "text/plain", fmt.Appendf(nil, "%s: %s", msg, err))
+		return
+	}
+
+	gc.Data(http.StatusOK, "text/plain", b)
+}
+
+func (l *LoopRegistryServer) pluginPPROFHandler(gc *gin.Context) {
+	pluginName := gc.Param("name")
+	p, ok := l.registry.Get(pluginName)
+	if !ok {
+		gc.Data(http.StatusNotFound, "text/plain", fmt.Appendf(nil, "plugin %q does not exist", html.EscapeString(pluginName)))
+		return
+	}
+
+	// unlike discovery, this endpoint is internal btw the node and plugin
+	pluginURL := fmt.Sprintf("http://%s:%d/debug/pprof/"+gc.Param("profile"), l.loopHostName, p.EnvCfg.PrometheusPort)
+	var urlVals url.Values
+	if db, ok := gc.GetQuery("debug"); ok {
+		urlVals.Set("debug", db)
+	}
+	if gc, ok := gc.GetQuery("gc"); ok {
+		urlVals.Set("gc", gc)
+	}
+	if sec, ok := gc.GetQuery("seconds"); ok {
+		urlVals.Set("seconds", sec)
+	}
+	if s := urlVals.Encode(); s != "" {
+		pluginURL += "?" + s
+	}
+	res, err := l.client.Get(pluginURL)
+	if err != nil {
+		msg := "plugin pprof handler failed to get plugin url " + html.EscapeString(pluginURL)
+		l.logger.Errorw(msg, "err", err)
+		gc.Data(http.StatusInternalServerError, "text/plain", fmt.Appendf(nil, "%s: %s", msg, err))
+		return
+	}
+	defer res.Body.Close()
+	b, err := io.ReadAll(res.Body)
+	if err != nil {
+		msg := fmt.Sprintf("error reading plugin %q pprof", html.EscapeString(pluginName))
 		l.logger.Errorw(msg, "err", err)
 		gc.Data(http.StatusInternalServerError, "text/plain", fmt.Appendf(nil, "%s: %s", msg, err))
 		return
